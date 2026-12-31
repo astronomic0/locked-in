@@ -9,6 +9,9 @@ import { lockPointer } from './game/input.js';
 import { createRoom } from './game/room.js';
 import { createDebug } from './ui/debug.js';
 import { drawChart } from './ui/chart.js';
+import { drawCrosshair } from './ui/crosshair.js';
+import { createSound } from './game/sound.js';
+import { CROSSHAIR_RANGES, readLook } from './core/look.js';
 import { compare, exportData, filterRuns, lengthsFor, makeRecord, movingAverage, parseImport } from './core/records.js';
 import { isRankable, modeRank, overallRank, rankName, rankedLength } from './core/ranks.js';
 import { streaks } from './core/streak.js';
@@ -17,6 +20,7 @@ import { addRun, loadRuns, replaceRuns } from './storage/runs.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
 const room = createRoom(canvas);
+const sound = createSound();
 const debug = createDebug($('debug'));
 const settings = loadSettings(localStorage);
 const profile = () => settings.profiles[settings.device];
@@ -60,7 +64,7 @@ const hud = { time: -1, score: -1, combo: -1 };
 const sensitivity = () => (mode === 'check' ? trialSensitivity : profile().degPerCount);
 
 function show(screen) {
-  for (const id of ['home', 'progress', 'paused', 'dialog']) $(id).hidden = id !== screen;
+  for (const id of ['home', 'progress', 'options', 'paused', 'dialog']) $(id).hidden = id !== screen;
   $('crosshair').hidden = screen !== null;
   $('hud').hidden = screen !== null || mode !== 'run';
   if (screen !== null) $('hint').hidden = $('countdown').hidden = true;
@@ -96,6 +100,7 @@ function dialog(title, text, actions) {
 /** Locks the pointer and calls ready() only if the browser allowed it. */
 async function lock(ready) {
   document.activeElement?.blur();
+  sound.unlock();
   const held = document.pointerLockElement === canvas;
   const result = held ? { locked: true, raw: info.raw } : await lockPointer(canvas);
   if (!result.locked) return notice('The browser did not lock the pointer. Wait a second, then try again.');
@@ -160,8 +165,18 @@ function fire(time) {
   // Event timestamps decide whether the shot was inside the run.
   tick(run, time);
   if (run.state !== 'running') return;
+  const { hits, shots } = game;
+  const attempts = game.results?.length;
   playing.shoot(game, view, screenShape(), elapsed(run, time));
+  if (game.results) {
+    if (game.results.length > attempts) feedback(game.results.at(-1) !== null);
+  } else if (game.shots > shots) feedback(game.hits > hits);
   placeTargets();
+}
+
+function feedback(hit) {
+  const { volume, muted } = settings.look;
+  sound.play(hit ? 'hit' : 'miss', muted ? 0 : volume);
 }
 
 function updateHud(now) {
@@ -629,15 +644,88 @@ async function importData(data) {
   Object.assign(settings, data.settings);
   save();
   room.setFov(settings.fov);
+  applyLook();
   renderHome();
   openProgress();
 }
 
+// ---- Settings ----
+
+/** Puts the look settings into effect everywhere. */
+function applyLook() {
+  const { look } = settings;
+  const root = document.documentElement;
+  if (look.theme === 'system') delete root.dataset.theme;
+  else root.dataset.theme = look.theme;
+  if (look.accent) root.style.setProperty('--accent', look.accent);
+  else root.style.removeProperty('--accent');
+  room.applyTheme(look);
+  drawCrosshair($('crosshair'), look.crosshair);
+  drawCrosshair($('preview-crosshair'), look.crosshair);
+  $('preview-target').style.background = look.targetColor ?? 'var(--accent)';
+  $('preview-target').classList.toggle('block', look.shape === 'block');
+}
+
+function renderOptions() {
+  const { look } = settings;
+  const css = getComputedStyle(document.documentElement);
+  const themed = (name) => css.getPropertyValue(name).trim();
+  for (const key of Object.keys(CROSSHAIR_RANGES)) {
+    const value = look.crosshair[key];
+    $(`c-${key}`).value = value;
+    $(`c-${key}-value`).textContent = key === 'opacity' ? `${Math.round(value * 100)}%` : value;
+  }
+  // Only the controls that change the chosen style are usable.
+  const { style } = look.crosshair;
+  $('c-thickness').disabled = $('c-gap').disabled = style === 'dot';
+  $('c-style').value = style;
+  $('c-color').value = look.crosshair.color ?? themed('--text');
+  $('o-shape').value = look.shape;
+  $('o-accent').value = look.accent ?? themed('--accent');
+  $('o-targetColor').value = look.targetColor ?? themed('--accent');
+  $('o-theme').value = look.theme;
+  $('o-volume').value = look.volume;
+  $('o-volume-value').textContent = `${Math.round(look.volume * 100)}%`;
+  $('o-muted').checked = look.muted;
+}
+
+/** Applies one change, checked the same way as loaded data. */
+function changeLook(change) {
+  change(settings.look);
+  settings.look = readLook(settings.look);
+  save();
+  applyLook();
+  renderOptions();
+}
+
+for (const [key, { min, max }] of Object.entries(CROSSHAIR_RANGES)) {
+  Object.assign($(`c-${key}`), { min, max, step: key === 'opacity' ? 0.05 : 1 });
+  $(`c-${key}`).oninput = () => changeLook((look) => (look.crosshair[key] = Number($(`c-${key}`).value)));
+}
+$('c-style').onchange = () => changeLook((look) => (look.crosshair.style = $('c-style').value));
+$('c-color').oninput = () => changeLook((look) => (look.crosshair.color = $('c-color').value));
+for (const key of ['shape', 'theme']) $(`o-${key}`).onchange = () => changeLook((look) => (look[key] = $(`o-${key}`).value));
+for (const key of ['accent', 'targetColor']) $(`o-${key}`).oninput = () => changeLook((look) => (look[key] = $(`o-${key}`).value));
+$('o-volume').oninput = () => changeLook((look) => (look.volume = Number($('o-volume').value)));
+// Lets the chosen volume be heard once the slider is released.
+$('o-volume').onchange = () => {
+  sound.unlock();
+  feedback(true);
+};
+$('o-muted').onchange = () => changeLook((look) => (look.muted = $('o-muted').checked));
+$('reset-colors').onclick = () => changeLook((look) => (look.accent = look.targetColor = look.crosshair.color = null));
+$('open-options').onclick = () => {
+  notice('');
+  renderOptions();
+  show('options');
+};
+$('options-back').onclick = goHome;
+
 // ---- Loop ----
 
 window.addEventListener('resize', () => room.resize());
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => room.applyTheme());
-room.applyTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
+applyLook();
 room.show('practice');
 room.resize();
 room.setFov(settings.fov);

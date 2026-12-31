@@ -9,7 +9,7 @@
   </head>
   <body>
     <canvas id="scene"></canvas>
-    <div id="crosshair" hidden></div>
+    <div id="crosshair" class="crosshair" hidden></div>
     <div id="hint" hidden></div>
     <div id="countdown" hidden></div>
     <div id="hud" hidden>
@@ -64,6 +64,7 @@
       <button id="enter">Free practice</button>
       <button id="match">Match Roblox Rivals</button>
       <button id="open-progress">Progress and data</button>
+      <button id="open-options">Settings</button>
     </main>
 
     <section id="progress" class="panel" hidden>
@@ -87,6 +88,35 @@
       </div>
       <input id="import-file" type="file" accept=".json,application/json" hidden />
       <button id="back" class="primary">Home</button>
+    </section>
+
+    <section id="options" class="panel" hidden>
+      <h2>Settings</h2>
+      <div id="preview" aria-label="Preview"><div id="preview-target"></div><div id="preview-crosshair" class="crosshair"></div></div>
+      <label>Crosshair <select id="c-style"><option value="dot">Dot</option><option value="cross">Cross</option><option value="circle">Circle</option></select></label>
+      <div class="row">
+        <label>Size <output id="c-size-value"></output><input id="c-size" type="range" /></label>
+        <label>Thickness <output id="c-thickness-value"></output><input id="c-thickness" type="range" /></label>
+      </div>
+      <div class="row">
+        <label>Gap <output id="c-gap-value"></output><input id="c-gap" type="range" /></label>
+        <label>Outline <output id="c-outline-value"></output><input id="c-outline" type="range" /></label>
+      </div>
+      <div class="row">
+        <label>Opacity <output id="c-opacity-value"></output><input id="c-opacity" type="range" /></label>
+        <label>Color <input id="c-color" type="color" /></label>
+      </div>
+      <label>Target shape <select id="o-shape"><option value="sphere">Sphere</option><option value="block">Block</option></select></label>
+      <small>The hit area is the same circle for both.</small>
+      <div class="row">
+        <label>Target color <input id="o-targetColor" type="color" /></label>
+        <label>Accent color <input id="o-accent" type="color" /></label>
+      </div>
+      <button id="reset-colors">Use theme colors</button>
+      <label>Theme <select id="o-theme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      <label>Volume <output id="o-volume-value"></output><input id="o-volume" type="range" min="0" max="1" step="0.05" /></label>
+      <label><input id="o-muted" type="checkbox" /> Mute</label>
+      <button id="options-back" class="primary">Home</button>
     </section>
 
     <section id="paused" class="panel" hidden>

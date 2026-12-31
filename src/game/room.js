@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
 import { pixelsPerUnit } from '../core/flat.js';
+import { BLOCK_SIDE } from '../core/look.js';
 
 const DEG = Math.PI / 180;
 const HALF = 12;
@@ -29,19 +30,23 @@ export function createRoom(canvas) {
   scene.add(shell, edges, grid, new THREE.HemisphereLight(0xffffff, 0xbbbbbb, 3));
 
   const accent = new THREE.MeshLambertMaterial();
-  const sphere = new THREE.SphereGeometry(0.35, 32, 16);
+  // Unit shapes, scaled to each target size.
+  const unit = new THREE.SphereGeometry(1, 32, 16);
+  const block = new THREE.BoxGeometry(BLOCK_SIDE, BLOCK_SIDE, 0.3);
+  const marked = new THREE.MeshLambertMaterial();
+  let blocks = false;
   const targets = new THREE.Group();
   for (const position of SPHERES) {
-    const mesh = new THREE.Mesh(sphere, accent);
+    const mesh = new THREE.Mesh(unit, accent);
+    mesh.scale.setScalar(0.35);
     mesh.position.set(...position);
     targets.add(mesh);
   }
   // The point to turn back to in the 360 check: straight ahead at yaw 0.
-  const marker = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4, 0.08), accent);
+  const marker = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4, 0.08), marked);
   marker.position.set(0, EYE, -HALF + 0.1);
   const flick = new THREE.Group();
-  // Shared by every mode: unit spheres, scaled to the mode's target size.
-  const unit = new THREE.SphereGeometry(1, 32, 16);
+  // Shared by every mode.
   const idle = new THREE.MeshLambertMaterial();
   const most = Math.max(CONFIG.flick.targets, CONFIG.switching.targets);
   for (let i = 0; i < most; i++) flick.add(new THREE.Mesh(unit, accent));
@@ -58,13 +63,20 @@ export function createRoom(canvas) {
   const flatIdle = new THREE.MeshBasicMaterial();
 
   return {
-    applyTheme() {
+    /** Colors come from the page's theme; `look` can override the target color and shape. */
+    applyTheme(look) {
       const css = getComputedStyle(document.documentElement);
       const color = (name) => css.getPropertyValue(name).trim();
       renderer.setClearColor(color('--bg'));
       wall.color.set(color('--wall'));
       line.color.set(color('--line'));
-      accent.color.set(color('--accent'));
+      marked.color.set(color('--accent'));
+      accent.color.set(look.targetColor ?? color('--accent'));
+      blocks = look.shape === 'block';
+      for (const mesh of targets.children) {
+        mesh.geometry = blocks ? block : unit;
+        mesh.lookAt(blocks ? camera.position : mesh.position);
+      }
       idle.color.set(color('--muted'));
       flatAccent.color.copy(accent.color);
       flatIdle.color.copy(idle.color);
@@ -99,6 +111,10 @@ export function createRoom(canvas) {
         if (!mesh.visible) continue;
         mesh.position.copy(positions[i]);
         mesh.scale.setScalar(radius);
+        mesh.geometry = blocks ? block : unit;
+        // Blocks face the player, so their sides do not add to what looks hittable.
+        if (blocks && !flatView) mesh.lookAt(camera.position);
+        else mesh.rotation.set(0, 0, 0);
         mesh.material = flatView ? (waiting ? flatIdle : flatAccent) : waiting ? idle : accent;
       }
     },

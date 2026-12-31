@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 (2026-12-31)
+
+- Settings screen: crosshair with live preview, target color and shape, theme, accent color, hit and miss sounds.
+
 ## 0.6.0 (2026-12-31)
 
 - Beta ranks for each mode and overall, separate for Mouse and Trackpad and for 3D and 2D.

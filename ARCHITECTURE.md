@@ -7,6 +7,7 @@ Plain JavaScript, Three.js, Vite, Electron. One codebase for the Mac app and the
 - `src/ui/`: debug overlay and progress chart.
 - `src/storage/`: saved runs (IndexedDB). `core/records.js` defines and validates them.
 - Ranks and streaks (`core/ranks.js`, `core/streak.js`) are worked out from saved runs, never stored.
+- Look settings are read by `core/look.js`; `ui/crosshair.js` and `game/sound.js` apply them. Hit tests never see them.
 - `src/main.js`: screens, input events and the frame loop.
 - `apps/desktop/main.cjs`: Electron window. Only the pointer lock permission is allowed.
 

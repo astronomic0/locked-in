@@ -3,9 +3,12 @@
   color: var(--text);
   font: 15px/1.5 system-ui, sans-serif;
 }
+:root { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #111112; --wall: #3a3a3d; --line: #5c5c61; --text: #f0f0ee; --muted: #9a9a96; --accent: #ff6a2b; }
+  :root:not([data-theme='light']) { color-scheme: dark; --bg: #111112; --wall: #3a3a3d; --line: #5c5c61; --text: #f0f0ee; --muted: #9a9a96; --accent: #ff6a2b; }
 }
+:root[data-theme='dark'] { color-scheme: dark; --bg: #111112; --wall: #3a3a3d; --line: #5c5c61; --text: #f0f0ee; --muted: #9a9a96; --accent: #ff6a2b; }
+body { color: var(--text); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; overflow: hidden; background: var(--bg); user-select: none; }
@@ -31,7 +34,14 @@ button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent);
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #dialog-actions { display: flex; flex-direction: column; gap: 8px; }
 .notice { color: var(--accent); }
-#crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--text); pointer-events: none; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 100px; height: 100px; margin: -50px; pointer-events: none; }
+.crosshair svg { display: block; }
+#crosshair { position: fixed; }
+#preview { position: relative; height: 140px; flex-shrink: 0; background: var(--wall); border-radius: 6px; overflow: hidden; }
+#preview-target { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; }
+#preview-target.block { width: 50px; height: 50px; margin: -25px; border-radius: 0; }
+input[type='color'] { width: 100%; height: 36px; border: 1px solid var(--line); border-radius: 6px; background: none; padding: 2px; }
+input[type='checkbox'] { accent-color: var(--accent); }
 #hint { position: fixed; left: 50%; bottom: 32px; translate: -50%; width: max-content; max-width: 90vw; text-align: center; white-space: pre-line; pointer-events: none; }
 #countdown { position: fixed; left: 50%; top: 32%; translate: -50%; font-size: 56px; font-variant-numeric: tabular-nums; pointer-events: none; }
 #hud { position: fixed; left: 50%; top: 16px; translate: -50%; display: flex; gap: 32px; color: var(--muted); white-space: nowrap; pointer-events: none; }

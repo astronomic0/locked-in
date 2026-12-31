@@ -7,8 +7,8 @@
 | v0.3 | Tracking, Target switching, Precision, Reaction in 3D | Done |
 | v0.4 | 2D versions of all five | Done |
 | v0.5 | Saved stats, graphs, export and import | Done |
-| v0.6 | Ranks and daily streak | Waiting for play test |
-| v0.7 | Crosshair, target, theme and sound customization | Not started |
+| v0.6 | Ranks and daily streak | Done |
+| v0.7 | Crosshair, target, theme and sound customization | Waiting for play test |
 | v1.0 | Icon, polish, performance, README, universal .dmg, web (PWA), release and deploy workflows | Not started |
 
 Decisions: plain JavaScript (no TypeScript or React), Electron for Mac, no self-updater.

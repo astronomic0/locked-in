@@ -1,5 +1,6 @@
 import { CONFIG } from './config.js';
 import { MODES } from './modes.js';
+import { readLook } from './look.js';
 import { clamp, clampSensitivity } from './aim.js';
 
 export const DEVICES = ['mouse', 'trackpad'];
@@ -26,6 +27,7 @@ export function readSettings(data) {
     dimension: data?.dimension === '2d' ? '2d' : '3d',
     attempts: CONFIG.reaction.attempts.includes(data?.attempts) ? data.attempts : CONFIG.reaction.defaultAttempts,
     fov: clamp(number(data?.fov, CONFIG.fov.default), CONFIG.fov.min, CONFIG.fov.max),
+    look: readLook(data?.look),
     profiles: { mouse: profile('mouse'), trackpad: profile('trackpad') },
   };
 }
