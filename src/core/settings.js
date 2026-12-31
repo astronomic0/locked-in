@@ -20,6 +20,7 @@ export function readSettings(data) {
   };
   return {
     device: DEVICES.includes(data?.device) ? data.device : 'mouse',
+    length: CONFIG.lengths.includes(data?.length) ? data.length : CONFIG.defaultLength,
     fov: clamp(number(data?.fov, CONFIG.fov.default), CONFIG.fov.min, CONFIG.fov.max),
     profiles: { mouse: profile('mouse'), trackpad: profile('trackpad') },
   };

@@ -2,8 +2,8 @@
 
 | Stage | Contents | Status |
 |---|---|---|
-| v0.1 | Setup, 3D room, raw input, crosshair, device profiles, sensitivity setup, FOV, debug overlay | Waiting for aim-feel approval |
-| v0.2 | Flicking in 3D, run flow, scoring, results, combo | Not started |
+| v0.1 | Setup, 3D room, raw input, crosshair, device profiles, sensitivity setup, FOV, debug overlay | Done |
+| v0.2 | Flicking in 3D, run flow, scoring, results, combo | Waiting for play test |
 | v0.3 | Tracking, Target switching, Precision, Reaction in 3D | Not started |
 | v0.4 | 2D versions of all five | Not started |
 | v0.5 | Saved stats, graphs, export and import | Not started |

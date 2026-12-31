@@ -2,7 +2,9 @@ import './style.css';
 import { CONFIG } from './core/config.js';
 import { applyMove, clampSensitivity, cm360, degPerCountFromCm360, evaluateCalibration, scaleFromMatch, sensitivityToSlider, sliderToSensitivity } from './core/aim.js';
 import { loadSettings, saveSettings } from './core/settings.js';
-import { createRun, pause, secondsLeft, startCountdown, stop, tick } from './core/run.js';
+import { createFlick, shoot, summarize } from './core/flick.js';
+import { score } from './core/score.js';
+import { begin, createRun, elapsed, pause, secondsLeft, startCountdown, stop, tick } from './core/run.js';
 import { lockPointer } from './game/input.js';
 import { createRoom } from './game/room.js';
 import { createDebug } from './ui/debug.js';
@@ -18,17 +20,23 @@ const save = () => saveSettings(localStorage, settings);
 const view = { yaw: 0, pitch: 0 };
 const run = createRun();
 const info = { raw: null, totalX: 0, totalY: 0, degPerCount: 0, yaw: 0, pitch: 0 };
-// 'free' (room), 'measure' (marking a 360) or 'check' (testing the result).
+// 'free' (practice), 'flick' (a run), 'measure' (marking a 360) or 'check' (testing the result).
 let mode = 'free';
 let measure = null;
 let trialSensitivity = 0;
 let shownSecond = 0;
+let game = null;
+let runRaw = true;
+const screenShape = () => ({ fov: settings.fov, aspect: window.innerWidth / window.innerHeight });
+// What the HUD shows now, so the page is only touched when a number changes.
+const hud = { time: -1, score: -1, combo: -1 };
 
 const sensitivity = () => (mode === 'check' ? trialSensitivity : profile().degPerCount);
 
 function show(screen) {
   for (const id of ['home', 'paused', 'dialog']) $(id).hidden = id !== screen;
   $('crosshair').hidden = screen !== null;
+  $('hud').hidden = screen !== null || mode !== 'flick';
   if (screen !== null) $('hint').hidden = $('countdown').hidden = true;
 }
 
@@ -62,9 +70,11 @@ function dialog(title, text, actions) {
 /** Locks the pointer and calls ready() only if the browser allowed it. */
 async function lock(ready) {
   document.activeElement?.blur();
-  const result = await lockPointer(canvas);
+  const held = document.pointerLockElement === canvas;
+  const result = held ? { locked: true, raw: info.raw } : await lockPointer(canvas);
   if (!result.locked) return notice('The browser did not lock the pointer. Wait a second, then try again.');
   info.raw = result.raw;
+  runRaw &&= result.raw;
   notice(result.raw ? '' : 'Raw input is not available here, so mouse acceleration is on.');
   show(null);
   ready();
@@ -72,22 +82,87 @@ async function lock(ready) {
 
 function enterRoom() {
   mode = 'free';
-  room.showMarker(false);
+  room.show('practice');
   view.yaw = view.pitch = 0;
   info.totalX = info.totalY = 0;
-  lock(countdown);
+  lock(() => {
+    startClock();
+    hint('Esc to pause');
+  });
 }
 
-function countdown() {
-  startCountdown(run, performance.now());
+/** Starts or resumes with the 3-second countdown. */
+function startClock(duration) {
+  if (duration === undefined) startCountdown(run, performance.now());
+  else begin(run, performance.now(), duration);
   shownSecond = 0;
-  hint('Esc to pause');
+}
+
+// ---- Flicking ----
+
+function startFlick() {
+  lock(() => {
+    mode = 'flick';
+    view.yaw = view.pitch = 0;
+    runRaw = info.raw;
+    game = createFlick(crypto.getRandomValues(new Uint32Array(1))[0], view, screenShape());
+    room.show('flick');
+    room.placeTargets(game.targets);
+    startClock(settings.length * 1000);
+    hint('');
+    show(null);
+    updateHud(performance.now());
+  });
+}
+
+function fire(time) {
+  if (mode !== 'flick') return;
+  // Event timestamps decide whether the shot was inside the run.
+  tick(run, time);
+  if (run.state === 'running' && shoot(game, view, screenShape())) room.placeTargets(game.targets);
+}
+
+function updateHud(now) {
+  const time = Math.ceil((run.duration - elapsed(run, now)) / 1000);
+  const points = score(game.hits, game.shots);
+  if (time !== hud.time) $('hud-time').textContent = hud.time = time;
+  if (points !== hud.score) $('hud-score').textContent = hud.score = points;
+  if (game.combo !== hud.combo) $('hud-combo').textContent = hud.combo = game.combo;
+}
+
+function finishFlick() {
+  const result = {
+    ...summarize(game, run.duration / 1000),
+    device: settings.device,
+    length: run.duration / 1000,
+    rawInput: runRaw,
+    sensitivity: profile().degPerCount,
+    fov: settings.fov,
+    configVersion: CONFIG.version,
+  };
+  stop(run);
+  document.exitPointerLock();
+  const perHit = result.timePerHit === null ? '-' : `${result.timePerHit.toFixed(2)} s`;
+  dialog(
+    `Score ${result.score.toLocaleString()}`,
+    [
+      `Flicking, ${result.length} s, ${result.device}`,
+      `Hits ${result.hits} of ${result.shots}`,
+      `Accuracy ${(result.accuracy * 100).toFixed(1)}%`,
+      `Time per hit ${perHit}`,
+      `Best combo ${result.bestCombo}`,
+      ...(result.rawInput ? [] : ['Raw input was off for this run.']),
+      '',
+      result.observation,
+    ].join('\n'),
+    [['Again (R)', startFlick], ['Home', goHome]],
+  );
 }
 
 function goHome() {
   stop(run);
   mode = 'free';
-  room.showMarker(false);
+  room.show('practice');
   if (document.pointerLockElement) document.exitPointerLock();
   renderHome();
   show('home');
@@ -109,7 +184,7 @@ function matchIntro() {
 function startMeasuring() {
   mode = 'measure';
   measure = { attempts: [], counting: false, total: 0 };
-  room.showMarker(false);
+  room.show('practice');
   view.yaw = view.pitch = 0;
   lock(measureHint);
 }
@@ -147,7 +222,7 @@ function measureKey() {
 function startCheck(value) {
   trialSensitivity = value;
   mode = 'check';
-  room.showMarker(true);
+  room.show('check');
   view.yaw = view.pitch = 0;
   lock(checkHint);
 }
@@ -185,11 +260,17 @@ document.addEventListener('mousemove', (event) => {
   applyMove(view, dx, dy, sensitivity());
 });
 
+document.addEventListener('mousedown', (event) => {
+  if (event.button === 0 && document.pointerLockElement === canvas) fire(event.timeStamp);
+});
+
 document.addEventListener('keydown', (event) => {
   if (event.code === 'Backquote') return debug.toggle();
+  if (event.code === 'KeyR' && mode === 'flick' && !event.repeat && !event.metaKey && !event.ctrlKey) return startFlick();
   if (document.pointerLockElement !== canvas) return;
   // Electron does not always release the pointer on Esc by itself.
   if (event.code === 'Escape') return document.exitPointerLock();
+  if (event.code === 'KeyF' && !event.repeat) fire(event.timeStamp);
   if (mode === 'measure' && event.code === 'Space' && !event.repeat) measureKey();
   if (mode !== 'check') return;
   if (event.code === 'Space') view.yaw = view.pitch = 0;
@@ -208,8 +289,9 @@ function interrupted() {
   } else if (mode === 'check') {
     checkDone();
   } else if (run.state !== 'idle') {
-    pause(run);
-    show('paused');
+    pause(run, performance.now());
+    // If time ran out at the same moment, the frame loop shows the results.
+    if (run.state === 'paused') show('paused');
   }
 }
 
@@ -241,6 +323,9 @@ function renderHome() {
   $('dpi').value = dpi ?? '';
   $('cm').value = dpi ? cm360(degPerCount, dpi).toFixed(1) : '';
   $('cm').disabled = !dpi;
+  for (const button of document.querySelectorAll('[data-length]')) {
+    button.setAttribute('aria-pressed', Number(button.dataset.length) === settings.length);
+  }
   $('fov').value = settings.fov;
   $('fov-value').textContent = `${settings.fov}°`;
 }
@@ -290,9 +375,20 @@ $('fov').oninput = () => {
   save();
   renderHome();
 };
+for (const button of document.querySelectorAll('[data-length]')) {
+  button.onclick = () => {
+    settings.length = Number(button.dataset.length);
+    save();
+    renderHome();
+  };
+}
+$('play').onclick = startFlick;
 $('enter').onclick = enterRoom;
 $('match').onclick = matchIntro;
-$('resume').onclick = () => lock(countdown);
+$('resume').onclick = () => lock(() => {
+  startClock();
+  if (mode === 'free') hint('Esc to pause');
+});
 $('quit').onclick = goHome;
 $('dialog-text').style.whiteSpace = 'pre-line';
 
@@ -301,16 +397,19 @@ $('dialog-text').style.whiteSpace = 'pre-line';
 window.addEventListener('resize', () => room.resize());
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => room.applyTheme());
 room.applyTheme();
-room.showMarker(false);
+room.show('practice');
 room.resize();
 room.setFov(settings.fov);
 renderHome();
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if (run.state === 'countdown') {
-    tick(run, performance.now());
-    const second = secondsLeft(run, performance.now());
+  const time = performance.now();
+  tick(run, time);
+  if (run.state === 'done') finishFlick();
+  if (mode === 'flick' && (run.state === 'countdown' || run.state === 'running')) updateHud(time);
+  if (run.state === 'countdown' || run.state === 'running') {
+    const second = secondsLeft(run, time);
     if (second !== shownSecond) {
       shownSecond = second;
       $('countdown').textContent = second;

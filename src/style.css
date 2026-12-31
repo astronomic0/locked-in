@@ -12,7 +12,7 @@ body { margin: 0; overflow: hidden; background: var(--bg); user-select: none; }
 #scene { position: fixed; inset: 0; width: 100vw; height: 100vh; }
 .panel {
   position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center;
-  gap: 16px; padding: 32px; overflow: auto; background: var(--bg);
+  gap: 14px; padding: 32px; overflow: auto; background: var(--bg);
 }
 .panel > * { width: min(340px, 100%); margin: 0; }
 h1, h2 { font-weight: 600; letter-spacing: -0.02em; }
@@ -32,4 +32,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 #crosshair { position: fixed; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: var(--text); pointer-events: none; }
 #hint { position: fixed; left: 50%; bottom: 32px; translate: -50%; width: max-content; max-width: 90vw; text-align: center; white-space: pre-line; pointer-events: none; }
 #countdown { position: fixed; left: 50%; top: 32%; translate: -50%; font-size: 56px; font-variant-numeric: tabular-nums; pointer-events: none; }
+#hud { position: fixed; left: 50%; top: 16px; translate: -50%; display: flex; gap: 32px; color: var(--muted); white-space: nowrap; pointer-events: none; }
+#hud b { display: inline-block; min-width: 3ch; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 #debug { position: fixed; left: 12px; top: 12px; margin: 0; font: 12px/1.5 ui-monospace, monospace; color: var(--text); pointer-events: none; }

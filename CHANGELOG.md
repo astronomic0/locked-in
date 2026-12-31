@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+- Flicking in 3D: 3 targets, 30/60/120 s runs, countdown, restart with R, results screen.
+- Score is hits x 100 x accuracy. F also shoots.
+
 ## 0.1.0 (unreleased)
 
 - 3D room with raw mouse input and a fallback notice.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRun, pause, secondsLeft, startCountdown, tick } from '../src/core/run.js';
+import { begin, createRun, elapsed, pause, secondsLeft, startCountdown, tick } from '../src/core/run.js';
 import { loadSettings, readSettings, saveSettings } from '../src/core/settings.js';
 
 describe('pause and resume', () => {
@@ -15,7 +15,7 @@ describe('pause and resume', () => {
   it('restarts the full countdown after a pause', () => {
     const run = createRun();
     startCountdown(run, 0);
-    pause(run);
+    pause(run, 100);
     tick(run, 10_000);
     expect(run.state).toBe('paused');
     startCountdown(run, 10_000);
@@ -23,8 +23,20 @@ describe('pause and resume', () => {
   });
   it('does not pause when nothing is running', () => {
     const run = createRun();
-    pause(run);
+    pause(run, 0);
     expect(run.state).toBe('idle');
+  });
+  it('freezes the timer while paused and ends on time', () => {
+    const run = createRun();
+    begin(run, 0, 30_000);
+    pause(run, 13_000); // 10 s played
+    expect(elapsed(run, 90_000)).toBe(10_000);
+    startCountdown(run, 100_000);
+    tick(run, 122_999);
+    expect(run.state).toBe('running');
+    tick(run, 123_000);
+    expect(run.state).toBe('done');
+    expect(elapsed(run, 200_000)).toBe(30_000);
   });
 });
 
