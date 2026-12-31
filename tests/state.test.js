@@ -46,7 +46,7 @@ describe('device profiles', () => {
     const settings = readSettings({ device: 'pen', fov: 500, profiles: { mouse: { degPerCount: 'fast', dpi: -1 } } });
     expect(settings.device).toBe('mouse');
     expect(settings.fov).toBe(120);
-    expect(settings.profiles.mouse).toEqual({ degPerCount: 0.05, dpi: null });
+    expect(settings.profiles.mouse).toEqual({ roblox: null, percent: null, match: null, degPerCount: 0.05, dpi: null });
     expect(loadSettings({ getItem: () => '{oops' }).fov).toBe(70);
   });
 });
