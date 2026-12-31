@@ -61,7 +61,30 @@
       <small id="mode-help"></small>
       <button id="enter">Free practice</button>
       <button id="match">Match Roblox Rivals</button>
+      <button id="open-progress">Progress and data</button>
     </main>
+
+    <section id="progress" class="panel" hidden>
+      <h2>Progress</h2>
+      <div class="row">
+        <label>Device <select id="p-device"><option value="mouse">Mouse</option><option value="trackpad">Trackpad</option></select></label>
+        <label>View <select id="p-dimension"><option value="3d">3D</option><option value="2d">2D</option></select></label>
+      </div>
+      <div class="row">
+        <label>Mode <select id="p-mode"></select></label>
+        <label>Length <select id="p-length"></select></label>
+      </div>
+      <p id="p-summary"></p>
+      <svg id="chart" role="img" aria-label="Score for each run, with a moving average"></svg>
+      <small id="p-legend">Grey: each run. Color: average of the last 5 runs.</small>
+      <p class="notice" hidden></p>
+      <div class="row">
+        <button id="export">Export data</button>
+        <button id="import">Import data</button>
+      </div>
+      <input id="import-file" type="file" accept=".json,application/json" hidden />
+      <button id="back" class="primary">Home</button>
+    </section>
 
     <section id="paused" class="panel" hidden>
       <h2>Paused</h2>

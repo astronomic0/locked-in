@@ -8,6 +8,9 @@ import { begin, createRun, elapsed, pause, secondsLeft, startCountdown, stop, ti
 import { lockPointer } from './game/input.js';
 import { createRoom } from './game/room.js';
 import { createDebug } from './ui/debug.js';
+import { drawChart } from './ui/chart.js';
+import { compare, exportData, filterRuns, lengthsFor, makeRecord, movingAverage, parseImport } from './core/records.js';
+import { addRun, loadRuns, replaceRuns } from './storage/runs.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -54,7 +57,7 @@ const hud = { time: -1, score: -1, combo: -1 };
 const sensitivity = () => (mode === 'check' ? trialSensitivity : profile().degPerCount);
 
 function show(screen) {
-  for (const id of ['home', 'paused', 'dialog']) $(id).hidden = id !== screen;
+  for (const id of ['home', 'progress', 'paused', 'dialog']) $(id).hidden = id !== screen;
   $('crosshair').hidden = screen !== null;
   $('hud').hidden = screen !== null || mode !== 'run';
   if (screen !== null) $('hint').hidden = $('countdown').hidden = true;
@@ -198,10 +201,19 @@ function finishRun() {
   };
   stop(run);
   document.exitPointerLock();
+  notice('');
+  const record = makeRecord(result, crypto.randomUUID(), new Date().toISOString());
+  const change = compare(runs, record);
+  runs.push(record);
+  addRun(record).catch(() => notice('This run could not be saved on this device.'));
+  const signed = (value) => `${value > 0 ? '+' : ''}${value.toLocaleString()}`;
   dialog(
     `Score ${result.score.toLocaleString()}`,
     [
       `${playing.name} ${dimension.toUpperCase()}, ${length} ${playing.byAttempts ? 'attempts' : 's'}, ${result.device}`,
+      ...(change
+        ? [`${signed(change.best)} against your best, ${signed(change.recent)} against ${change.count === 1 ? 'your last run' : `your last ${change.count} average`}`]
+        : ['First saved run with these settings.']),
       ...playing.lines(result),
       ...(result.rawInput ? [] : ['Raw input was off for this run.']),
       '',
@@ -494,6 +506,93 @@ $('resume').onclick = () => lock(() => {
 });
 $('quit').onclick = goHome;
 $('dialog-text').style.whiteSpace = 'pre-line';
+
+// ---- Progress and data ----
+
+let runs = [];
+loadRuns().then(
+  (saved) => {
+    // A run finished while loading is already in the list.
+    const known = new Set(runs.map((r) => r.id));
+    runs = [...saved.filter((r) => !known.has(r.id)), ...runs];
+  },
+  () => notice('Saved runs could not be read on this device.'),
+);
+
+function renderProgress() {
+  const mode = $('p-mode').value;
+  const lengths = lengthsFor(mode);
+  const previous = Number($('p-length').value);
+  const length = lengths.includes(previous) ? previous : lengths[1];
+  const unit = MODES[mode].byAttempts ? 'tries' : 's';
+  $('p-length').replaceChildren(...lengths.map((value) => new Option(`${value} ${unit}`, value, false, value === length)));
+  const chosen = filterRuns(runs, { device: $('p-device').value, dimension: $('p-dimension').value, mode, length });
+  $('chart').style.display = $('p-legend').style.display = chosen.length ? '' : 'none';
+  if (!chosen.length) return void ($('p-summary').textContent = 'No saved runs for this combination yet.');
+  const scores = chosen.map((r) => r.score);
+  const averages = movingAverage(scores);
+  $('p-summary').textContent = `${chosen.length} ${chosen.length === 1 ? 'run' : 'runs'}. Best ${Math.max(...scores).toLocaleString()}, latest average ${Math.round(averages.at(-1)).toLocaleString()}.`;
+  drawChart($('chart'), chosen, averages);
+}
+
+function openProgress() {
+  notice('');
+  $('p-device').value = settings.device;
+  $('p-dimension').value = settings.dimension;
+  $('p-mode').value = settings.mode;
+  $('p-length').replaceChildren(new Option('', MODES[settings.mode].byAttempts ? settings.attempts : settings.length));
+  renderProgress();
+  show('progress');
+}
+
+$('p-mode').replaceChildren(...Object.entries(MODES).map(([id, { name }]) => new Option(name, id)));
+for (const id of ['p-device', 'p-dimension', 'p-mode', 'p-length']) $(id).onchange = renderProgress;
+$('open-progress').onclick = openProgress;
+$('back').onclick = goHome;
+
+$('export').onclick = () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([exportData(runs, settings)], { type: 'application/json' }));
+  link.download = `locked-in-${new Date().toLocaleDateString('en-CA')}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
+$('import').onclick = () => $('import-file').click();
+$('import-file').onchange = async () => {
+  const file = $('import-file').files[0];
+  $('import-file').value = '';
+  if (!file) return;
+  let data;
+  try {
+    data = parseImport(await file.text());
+  } catch (error) {
+    return notice(error.message);
+  }
+  notice('');
+  dialog(
+    'Replace your data?',
+    `This removes the ${runs.length} runs and the settings on this device and puts in the ${data.runs.length} runs and settings from the file.`,
+    [
+      ['Cancel', openProgress],
+      ['Replace', () => importData(data)],
+    ],
+  );
+};
+
+async function importData(data) {
+  try {
+    await replaceRuns(data.runs);
+  } catch {
+    openProgress();
+    return notice('The import failed. Your data is unchanged.');
+  }
+  runs = data.runs;
+  Object.assign(settings, data.settings);
+  save();
+  room.setFov(settings.fov);
+  renderHome();
+  openProgress();
+}
 
 // ---- Loop ----
 

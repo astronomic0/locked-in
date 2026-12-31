@@ -5,6 +5,7 @@ export const CONFIG = {
   // Degrees per count. The slider is logarithmic between these.
   sensitivity: { min: 0.005, max: 0.6, mouse: 0.05, trackpad: 0.12 },
   countdownSeconds: 3,
+  progress: { averageWindow: 5, recentRuns: 10 },
   // The 2D play area, on a flat plane in the same units as the room. It is always 16:10.
   flat: { width: 14, height: 8.75, centerX: 0, centerY: 2.65, depth: 10 },
   // Camera position in the room.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (2026-12-31)
+
+- Finished runs are saved on your device.
+- Results show the change from your best and your recent average.
+- Progress screen with a moving average, and export and import of all data.
+
 ## 0.4.0 (2026-12-31)
 
 - 2D versions of all five modes, with an app-drawn cursor and the same sensitivity.

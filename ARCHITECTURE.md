@@ -4,7 +4,8 @@ Plain JavaScript, Three.js, Vite, Electron. One codebase for the Mac app and the
 
 - `src/core/`: pure logic, no DOM or Three.js, tested in `tests/`. All tunable numbers are in `config.js`.
 - `src/game/`: pointer lock (`input.js`) and the Three.js room (`room.js`).
-- `src/ui/`: debug overlay.
+- `src/ui/`: debug overlay and progress chart.
+- `src/storage/`: saved runs (IndexedDB). `core/records.js` defines and validates them.
 - `src/main.js`: screens, input events and the frame loop.
 - `apps/desktop/main.cjs`: Electron window. Only the pointer lock permission is allowed.
 
