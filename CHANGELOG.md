@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+- Tracking, Target switching, Precision and Reaction in 3D, with a mode picker.
+
 ## 0.2.0 (2026-12-31)
 
 - Flicking in 3D: 3 targets, 30/60/120 s runs, countdown, restart with R, results screen.

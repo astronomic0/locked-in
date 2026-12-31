@@ -5,8 +5,8 @@ import { angleTo, onScreen } from './geometry.js';
  * A new target position that overlaps no other, is fully on screen and is not under the crosshair.
  * If the player is looking away from the whole area, the on-screen rule is dropped.
  */
-export function spawnTarget(rng, others, view, screen) {
-  const { area, radius, gap, crosshairMargin, spawnTries } = CONFIG.flick;
+export function spawnTarget(rng, others, view, screen, spec = CONFIG.flick) {
+  const { area, radius, gap, crosshairMargin, spawnTries } = spec;
   const { eye } = CONFIG;
   let offScreen = null;
   for (let i = 0; i < spawnTries; i++) {
@@ -23,5 +23,5 @@ export function spawnTarget(rng, others, view, screen) {
     offScreen ??= point;
   }
   if (offScreen) return offScreen;
-  throw new Error('No room to spawn a target. Check the flick settings in config.js.');
+  throw new Error('No room to spawn a target. Check the mode settings in config.js.');
 }

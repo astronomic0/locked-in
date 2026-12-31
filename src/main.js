@@ -2,8 +2,7 @@ import './style.css';
 import { CONFIG } from './core/config.js';
 import { applyMove, clampSensitivity, cm360, degPerCountFromCm360, evaluateCalibration, scaleFromMatch, sensitivityToSlider, sliderToSensitivity } from './core/aim.js';
 import { loadSettings, saveSettings } from './core/settings.js';
-import { createFlick, shoot, summarize } from './core/flick.js';
-import { score } from './core/score.js';
+import { MODES } from './core/modes.js';
 import { begin, createRun, elapsed, pause, secondsLeft, startCountdown, stop, tick } from './core/run.js';
 import { lockPointer } from './game/input.js';
 import { createRoom } from './game/room.js';
@@ -20,12 +19,14 @@ const save = () => saveSettings(localStorage, settings);
 const view = { yaw: 0, pitch: 0 };
 const run = createRun();
 const info = { raw: null, totalX: 0, totalY: 0, degPerCount: 0, yaw: 0, pitch: 0 };
-// 'free' (practice), 'flick' (a run), 'measure' (marking a 360) or 'check' (testing the result).
+// 'free' (practice), 'run' (playing a mode), 'measure' (marking a 360) or 'check' (testing the result).
 let mode = 'free';
 let measure = null;
 let trialSensitivity = 0;
 let shownSecond = 0;
 let game = null;
+// The mode being played. Kept apart from the home screen choice.
+let playing = MODES.flick;
 let runRaw = true;
 const screenShape = () => ({ fov: settings.fov, aspect: window.innerWidth / window.innerHeight });
 // What the HUD shows now, so the page is only touched when a number changes.
@@ -36,7 +37,7 @@ const sensitivity = () => (mode === 'check' ? trialSensitivity : profile().degPe
 function show(screen) {
   for (const id of ['home', 'paused', 'dialog']) $(id).hidden = id !== screen;
   $('crosshair').hidden = screen !== null;
-  $('hud').hidden = screen !== null || mode !== 'flick';
+  $('hud').hidden = screen !== null || mode !== 'run';
   if (screen !== null) $('hint').hidden = $('countdown').hidden = true;
 }
 
@@ -98,43 +99,75 @@ function startClock(duration) {
   shownSecond = 0;
 }
 
-// ---- Flicking ----
+// ---- Runs ----
 
-function startFlick() {
+function startRun() {
   lock(() => {
-    mode = 'flick';
+    playing = MODES[settings.mode];
+    mode = 'run';
     view.yaw = view.pitch = 0;
     runRaw = info.raw;
-    game = createFlick(crypto.getRandomValues(new Uint32Array(1))[0], view, screenShape());
-    room.show('flick');
-    room.placeTargets(game.targets);
-    startClock(settings.length * 1000);
+    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    game = playing.create(seed, view, screenShape(), settings.attempts);
+    room.show('run');
+    placeTargets();
+    startClock(playing.byAttempts ? 0 : settings.length * 1000);
+    $('hud-label').textContent = playing.byAttempts ? 'Attempt' : 'Time';
+    hud.time = hud.score = hud.combo = -1;
     hint('');
     show(null);
     updateHud(performance.now());
   });
 }
 
+const placeTargets = () => room.placeTargets(game.targets, playing.radius, playing === MODES.reaction && !game.go);
+
+/** Brings moving targets and tracking time up to a moment, using the view as it was until then. */
+function advanceTo(time) {
+  tick(run, time);
+  if (run.state === 'running' || run.state === 'done') playing.advance?.(game, elapsed(run, time), view);
+}
+
 function fire(time) {
-  if (mode !== 'flick') return;
+  if (mode !== 'run' || !playing.shoot) return;
   // Event timestamps decide whether the shot was inside the run.
   tick(run, time);
-  if (run.state === 'running' && shoot(game, view, screenShape())) room.placeTargets(game.targets);
+  if (run.state !== 'running') return;
+  playing.shoot(game, view, screenShape(), elapsed(run, time));
+  placeTargets();
 }
 
 function updateHud(now) {
-  const time = Math.ceil((run.duration - elapsed(run, now)) / 1000);
-  const points = score(game.hits, game.shots);
+  const time = playing.byAttempts
+    ? `${Math.min(game.results.length + 1, game.attempts)}/${game.attempts}`
+    : Math.ceil((run.duration - elapsed(run, now)) / 1000);
+  const points = playing.score(game);
+  const combo = playing.combo(game);
   if (time !== hud.time) $('hud-time').textContent = hud.time = time;
   if (points !== hud.score) $('hud-score').textContent = hud.score = points;
-  if (game.combo !== hud.combo) $('hud-combo').textContent = hud.combo = game.combo;
+  if (combo !== hud.combo) $('hud-combo').textContent = hud.combo = combo;
 }
 
-function finishFlick() {
+/** One step of a run, once per frame. */
+function stepRun(time) {
+  if (run.state === 'running') {
+    playing.advance?.(game, elapsed(run, time), view);
+    playing.advanceOnFrame?.(game, elapsed(run, time));
+  }
+  if (run.state === 'done') playing.advance?.(game, run.duration, view);
+  if (run.state === 'done' || playing.done?.(game)) return finishRun();
+  if (run.state === 'idle') return;
+  placeTargets();
+  updateHud(time);
+}
+
+function finishRun() {
+  const length = playing.byAttempts ? game.attempts : run.duration / 1000;
   const result = {
-    ...summarize(game, run.duration / 1000),
+    ...playing.summarize(game, run.duration / 1000),
+    mode: settings.mode,
     device: settings.device,
-    length: run.duration / 1000,
+    length,
     rawInput: runRaw,
     sensitivity: profile().degPerCount,
     fov: settings.fov,
@@ -142,20 +175,16 @@ function finishFlick() {
   };
   stop(run);
   document.exitPointerLock();
-  const perHit = result.timePerHit === null ? '-' : `${result.timePerHit.toFixed(2)} s`;
   dialog(
     `Score ${result.score.toLocaleString()}`,
     [
-      `Flicking, ${result.length} s, ${result.device}`,
-      `Hits ${result.hits} of ${result.shots}`,
-      `Accuracy ${(result.accuracy * 100).toFixed(1)}%`,
-      `Time per hit ${perHit}`,
-      `Best combo ${result.bestCombo}`,
+      `${playing.name}, ${length} ${playing.byAttempts ? 'attempts' : 's'}, ${result.device}`,
+      ...playing.lines(result),
       ...(result.rawInput ? [] : ['Raw input was off for this run.']),
       '',
       result.observation,
     ].join('\n'),
-    [['Again (R)', startFlick], ['Home', goHome]],
+    [['Again (R)', startRun], ['Home', goHome]],
   );
 }
 
@@ -257,6 +286,11 @@ document.addEventListener('mousemove', (event) => {
   info.totalX += dx;
   info.totalY += dy;
   if (mode === 'measure' && measure.counting) measure.total += dx;
+  if (mode === 'run') {
+    // Reaction is not about aim, so the view stays still.
+    if (playing === MODES.reaction) return;
+    advanceTo(event.timeStamp);
+  }
   applyMove(view, dx, dy, sensitivity());
 });
 
@@ -266,7 +300,7 @@ document.addEventListener('mousedown', (event) => {
 
 document.addEventListener('keydown', (event) => {
   if (event.code === 'Backquote') return debug.toggle();
-  if (event.code === 'KeyR' && mode === 'flick' && !event.repeat && !event.metaKey && !event.ctrlKey) return startFlick();
+  if (event.code === 'KeyR' && mode === 'run' && !event.repeat && !event.metaKey && !event.ctrlKey) return startRun();
   if (document.pointerLockElement !== canvas) return;
   // Electron does not always release the pointer on Esc by itself.
   if (event.code === 'Escape') return document.exitPointerLock();
@@ -289,7 +323,12 @@ function interrupted() {
   } else if (mode === 'check') {
     checkDone();
   } else if (run.state !== 'idle') {
+    const wasPlaying = run.state === 'running';
     pause(run, performance.now());
+    if (mode === 'run' && wasPlaying) {
+      playing.advance?.(game, run.banked, view);
+      playing.interrupt?.(game, run.banked);
+    }
     // If time ran out at the same moment, the frame loop shows the results.
     if (run.state === 'paused') show('paused');
   }
@@ -326,6 +365,16 @@ function renderHome() {
   for (const button of document.querySelectorAll('[data-length]')) {
     button.setAttribute('aria-pressed', Number(button.dataset.length) === settings.length);
   }
+  for (const button of document.querySelectorAll('[data-attempts]')) {
+    button.setAttribute('aria-pressed', Number(button.dataset.attempts) === settings.attempts);
+  }
+  for (const button of document.querySelectorAll('[data-mode]')) {
+    button.setAttribute('aria-pressed', button.dataset.mode === settings.mode);
+  }
+  const chosen = MODES[settings.mode];
+  $('lengths').hidden = Boolean(chosen.byAttempts);
+  $('attempts').hidden = !chosen.byAttempts;
+  $('mode-help').textContent = `${chosen.help} R restarts, Esc pauses.`;
   $('fov').value = settings.fov;
   $('fov-value').textContent = `${settings.fov}°`;
 }
@@ -382,7 +431,25 @@ for (const button of document.querySelectorAll('[data-length]')) {
     renderHome();
   };
 }
-$('play').onclick = startFlick;
+for (const [id, { name }] of Object.entries(MODES)) {
+  const button = document.createElement('button');
+  button.dataset.mode = id;
+  button.textContent = name;
+  button.onclick = () => {
+    settings.mode = id;
+    save();
+    renderHome();
+  };
+  $('modes').append(button);
+}
+for (const button of document.querySelectorAll('[data-attempts]')) {
+  button.onclick = () => {
+    settings.attempts = Number(button.dataset.attempts);
+    save();
+    renderHome();
+  };
+}
+$('play').onclick = startRun;
 $('enter').onclick = enterRoom;
 $('match').onclick = matchIntro;
 $('resume').onclick = () => lock(() => {
@@ -406,8 +473,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const time = performance.now();
   tick(run, time);
-  if (run.state === 'done') finishFlick();
-  if (mode === 'flick' && (run.state === 'countdown' || run.state === 'running')) updateHud(time);
+  if (mode === 'run') stepRun(time);
   if (run.state === 'countdown' || run.state === 'running') {
     const second = secondsLeft(run, time);
     if (second !== shownSecond) {

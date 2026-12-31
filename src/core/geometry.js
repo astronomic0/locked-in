@@ -26,13 +26,15 @@ export function angleTo(view, eye, point) {
 }
 
 /** Where the crosshair is relative to a point: positive x is right of it, positive y above it. */
-export function aimError(view, eye, point) {
+export function aimError(view, eye, point, out = {}) {
   const x = point.x - eye.x;
   const y = point.y - eye.y;
   const z = point.z - eye.z;
   const yaw = Math.atan2(x, -z) / DEG;
   const pitch = Math.atan2(y, Math.hypot(x, z)) / DEG;
-  return { x: ((((view.yaw - yaw) % 360) + 540) % 360) - 180, y: view.pitch - pitch };
+  out.x = ((((view.yaw - yaw) % 360) + 540) % 360) - 180;
+  out.y = view.pitch - pitch;
+  return out;
 }
 
 /** True when the whole sphere is on screen. fov is vertical. */

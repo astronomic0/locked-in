@@ -39,8 +39,11 @@ export function createRoom(canvas) {
   const marker = new THREE.Mesh(new THREE.BoxGeometry(0.08, 4, 0.08), accent);
   marker.position.set(0, EYE, -HALF + 0.1);
   const flick = new THREE.Group();
-  const flickSphere = new THREE.SphereGeometry(CONFIG.flick.radius, 32, 16);
-  for (let i = 0; i < CONFIG.flick.targets; i++) flick.add(new THREE.Mesh(flickSphere, accent));
+  // Shared by every mode: unit spheres, scaled to the mode's target size.
+  const unit = new THREE.SphereGeometry(1, 32, 16);
+  const idle = new THREE.MeshLambertMaterial();
+  const most = Math.max(CONFIG.flick.targets, CONFIG.switching.targets);
+  for (let i = 0; i < most; i++) flick.add(new THREE.Mesh(unit, accent));
   scene.add(targets, marker, flick);
 
   return {
@@ -51,6 +54,7 @@ export function createRoom(canvas) {
       wall.color.set(color('--wall'));
       line.color.set(color('--line'));
       accent.color.set(color('--accent'));
+      idle.color.set(color('--muted'));
     },
     resize() {
       renderer.setPixelRatio(window.devicePixelRatio);
@@ -62,14 +66,22 @@ export function createRoom(canvas) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     },
-    /** 'practice', 'check' or 'flick'. */
+    /** 'practice', 'check' or 'run'. */
     show(what) {
       targets.visible = what === 'practice';
       marker.visible = what === 'check';
-      flick.visible = what === 'flick';
+      flick.visible = what === 'run';
     },
-    placeTargets(positions) {
-      positions.forEach((position, i) => flick.children[i].position.copy(position));
+    /** waiting draws the targets in the neutral color (Reaction). */
+    placeTargets(positions, radius, waiting = false) {
+      for (let i = 0; i < flick.children.length; i++) {
+        const mesh = flick.children[i];
+        mesh.visible = i < positions.length;
+        if (!mesh.visible) continue;
+        mesh.position.copy(positions[i]);
+        mesh.scale.setScalar(radius);
+        mesh.material = waiting ? idle : accent;
+      }
     },
     render(view) {
       camera.rotation.set(view.pitch * DEG, -view.yaw * DEG, 0);

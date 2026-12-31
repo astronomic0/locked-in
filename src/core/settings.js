@@ -1,4 +1,5 @@
 import { CONFIG } from './config.js';
+import { MODES } from './modes.js';
 import { clamp, clampSensitivity } from './aim.js';
 
 export const DEVICES = ['mouse', 'trackpad'];
@@ -21,6 +22,8 @@ export function readSettings(data) {
   return {
     device: DEVICES.includes(data?.device) ? data.device : 'mouse',
     length: CONFIG.lengths.includes(data?.length) ? data.length : CONFIG.defaultLength,
+    mode: Object.hasOwn(MODES, data?.mode) ? data.mode : 'flick',
+    attempts: CONFIG.reaction.attempts.includes(data?.attempts) ? data.attempts : CONFIG.reaction.defaultAttempts,
     fov: clamp(number(data?.fov, CONFIG.fov.default), CONFIG.fov.min, CONFIG.fov.max),
     profiles: { mouse: profile('mouse'), trackpad: profile('trackpad') },
   };

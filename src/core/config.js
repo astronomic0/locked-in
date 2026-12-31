@@ -18,7 +18,47 @@ export const CONFIG = {
     crosshairMargin: 3, // degrees between a new target's edge and the crosshair
     spawnTries: 200,
   },
-  scoring: { pointsPerHit: 100 },
+  scoring: { pointsPerHit: 100, pointsPerSecondOnTarget: 100, pointsPerKill: 300 },
+  // Moving targets are simulated in fixed steps, so the frame rate cannot change them.
+  stepMs: 2,
+  // Moving targets change direction every turnMin to turnMax seconds and turn at turnRate radians per second.
+  movement: { turnMin: 0.4, turnMax: 1.2, turnRate: 5 },
+  tracking: {
+    radius: 0.45,
+    speed: 3.2,
+    area: { minX: -5, maxX: 5, minY: 0.8, maxY: 4.5, z: -10 },
+    gap: 0.6,
+    crosshairMargin: 3,
+    spawnTries: 200,
+  },
+  switching: {
+    targets: 4,
+    hitsToKill: 3,
+    radius: 0.4,
+    speed: 1.6,
+    area: { minX: -6, maxX: 6, minY: 0.8, maxY: 4.5, z: -10 },
+    gap: 0.6,
+    crosshairMargin: 3,
+    spawnTries: 200,
+  },
+  precision: {
+    radius: 0.13,
+    area: { minX: -4, maxX: 4, minY: 0.8, maxY: 4, z: -10 },
+    gap: 0,
+    crosshairMargin: 6,
+    spawnTries: 200,
+  },
+  reaction: {
+    attempts: [5, 10, 20],
+    defaultAttempts: 10,
+    radius: 0.8,
+    position: { x: 0, y: 2, z: -10 },
+    minDelayMs: 1500,
+    maxDelayMs: 4000,
+    minHumanMs: 100, // faster than this is a guess, so it counts as a foul
+    settleMs: 250, // clicks right after an attempt are ignored
+    scoreCeilingMs: 1000,
+  },
   observation: { minMisses: 6, majority: 0.65, nearDegrees: 20 },
   calibration: { attempts: 3, maxSpread: 0.05, minCounts: 200, fineStep: 0.01, finestStep: 0.001 },
 };

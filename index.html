@@ -13,7 +13,7 @@
     <div id="hint" hidden></div>
     <div id="countdown" hidden></div>
     <div id="hud" hidden>
-      <span>Time <b id="hud-time"></b></span>
+      <span><span id="hud-label">Time</span> <b id="hud-time"></b></span>
       <span>Score <b id="hud-score"></b></span>
       <span>Combo <b id="hud-combo"></b></span>
     </div>
@@ -42,13 +42,19 @@
         <small>Set this to match your Rivals setting.</small>
       </label>
       <p class="notice" hidden></p>
-      <div class="segmented" role="group" aria-label="Run length">
+      <div id="modes" class="segmented wrap" role="group" aria-label="Mode"></div>
+      <div id="attempts" class="segmented" role="group" aria-label="Attempts">
+        <button data-attempts="5">5 tries</button>
+        <button data-attempts="10">10 tries</button>
+        <button data-attempts="20">20 tries</button>
+      </div>
+      <div id="lengths" class="segmented" role="group" aria-label="Run length">
         <button data-length="30">30 s</button>
         <button data-length="60">60 s</button>
         <button data-length="120">120 s</button>
       </div>
-      <button id="play" class="primary">Play Flicking</button>
-      <small>Click or press F to shoot. R restarts, Esc pauses.</small>
+      <button id="play" class="primary">Play</button>
+      <small id="mode-help"></small>
       <button id="enter">Free practice</button>
       <button id="match">Match Roblox Rivals</button>
     </main>

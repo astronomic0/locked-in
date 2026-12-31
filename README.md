@@ -1,6 +1,6 @@
 # Locked In
 
-A clean, minimal aim trainer for Mac. Early version: Flicking in 3D and Rivals sensitivity matching.
+A clean, minimal aim trainer for Mac. Early version: five modes in 3D and Rivals sensitivity matching.
 
 ## Install on a Mac
 

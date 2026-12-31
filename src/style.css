@@ -23,6 +23,8 @@ input[type='range'] { width: 100%; accent-color: var(--accent); }
 input[type='number'] { width: 100%; font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .row, .segmented { display: flex; gap: 8px; }
 .row > *, .segmented > * { flex: 1; }
+.wrap { flex-wrap: wrap; }
+.wrap > * { flex-basis: 30%; }
 button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; padding: 9px 14px; cursor: pointer; }
 button.primary { background: var(--text); border-color: var(--text); color: var(--bg); }
 button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); }
