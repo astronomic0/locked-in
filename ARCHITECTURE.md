@@ -12,6 +12,9 @@ A run: `run.js` keeps time from event and clock timestamps, and `modes.js` puts 
 Each mode has its own file; `spawn.js`, `geometry.js`, `movement.js`, `shots.js` and `score.js` are shared rules.
 Moving targets and tracking time run in fixed 2 ms steps, advanced before each mouse move is applied. The frame loop only draws and updates the HUD.
 
+2D reuses every mode: the view is a cursor on the target plane (`view.flat`), `geometry.js` answers in
+the same terms, and `flat.js` handles cursor movement. The room is hidden and drawn straight on.
+
 Input: each `mousemove` under pointer lock updates the view at once (counts x degrees per count, no smoothing).
 The frame loop only reads the view. Raw input is reported as on only when a Chromium browser accepts
 `unadjustedMovement`. Settings are kept in `localStorage`.

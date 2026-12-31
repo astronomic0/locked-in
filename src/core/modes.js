@@ -1,5 +1,6 @@
 // The five modes behind one shape, so the app can run any of them.
 import { CONFIG } from './config.js';
+import { FLAT_DEGREES } from './geometry.js';
 import { score } from './score.js';
 import { createFlick, shoot, summarize } from './flick.js';
 import { advanceTracking, createTracking, summarizeTracking, trackingScore } from './tracking.js';
@@ -11,7 +12,12 @@ import {
 
 const percent = (share) => `${(share * 100).toFixed(1)}%`;
 const seconds = (value) => (value === null ? '-' : `${value.toFixed(2)} s`);
-const degrees = (value) => (value === null ? '-' : `${value.toFixed(2)}°`);
+/** 3D errors are angles. 2D errors are shown as a share of the play area's height. */
+function error(r) {
+  if (r.averageError === null) return '-';
+  if (r.dimension !== '2d') return `${r.averageError.toFixed(2)}°`;
+  return `${((r.averageError / FLAT_DEGREES / CONFIG.flat.height) * 100).toFixed(1)}% of play height`;
+}
 const millis = (value) => (value === null ? '-' : `${Math.round(value)} ms`);
 
 export const MODES = {
@@ -35,7 +41,7 @@ export const MODES = {
     score: trackingScore,
     combo: (game) => (game.streakMs / 1000).toFixed(1),
     summarize: summarizeTracking,
-    lines: (r) => [`On target ${percent(r.onTarget)}`, `Average error ${degrees(r.averageError)}`, `Longest streak ${seconds(r.bestCombo)}`],
+    lines: (r) => [`On target ${percent(r.onTarget)}`, `Average error ${error(r)}`, `Longest streak ${seconds(r.bestCombo)}`],
   },
   switching: {
     name: 'Target switching',
@@ -58,7 +64,7 @@ export const MODES = {
     score: precisionScore,
     combo: (game) => game.combo,
     summarize: summarizePrecision,
-    lines: (r) => [`Hits ${r.hits} of ${r.shots}`, `Accuracy ${percent(r.accuracy)}`, `Time per hit ${seconds(r.timePerHit)}`, `Average error ${degrees(r.averageError)}`, `Best combo ${r.bestCombo}`],
+    lines: (r) => [`Hits ${r.hits} of ${r.shots}`, `Accuracy ${percent(r.accuracy)}`, `Time per hit ${seconds(r.timePerHit)}`, `Average error ${error(r)}`, `Best combo ${r.bestCombo}`],
   },
   reaction: {
     name: 'Reaction',

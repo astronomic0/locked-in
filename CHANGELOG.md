@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- 2D versions of all five modes, with an app-drawn cursor and the same sensitivity.
+
 ## 0.3.0 (unreleased)
 
 - Tracking, Target switching, Precision and Reaction in 3D, with a mode picker.

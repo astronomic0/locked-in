@@ -29,7 +29,7 @@ export function createDebug(element) {
         `raw input  ${info.raw === null ? 'not locked yet' : info.raw ? 'on' : 'OFF'}`,
         `counts     x ${info.totalX}  y ${info.totalY}`,
         `deg/count  ${info.degPerCount.toFixed(5)}`,
-        `yaw/pitch  ${info.yaw.toFixed(2)} / ${info.pitch.toFixed(2)}`,
+        `aim        ${info.yaw.toFixed(2)} / ${info.pitch.toFixed(2)}`,
       ].join('\n');
     },
   };

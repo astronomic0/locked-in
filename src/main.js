@@ -3,6 +3,7 @@ import { CONFIG } from './core/config.js';
 import { applyMove, clampSensitivity, cm360, degPerCountFromCm360, evaluateCalibration, scaleFromMatch, sensitivityToSlider, sliderToSensitivity } from './core/aim.js';
 import { loadSettings, saveSettings } from './core/settings.js';
 import { MODES } from './core/modes.js';
+import { moveCursor, pixelsPerUnit, unitsPerCount } from './core/flat.js';
 import { begin, createRun, elapsed, pause, secondsLeft, startCountdown, stop, tick } from './core/run.js';
 import { lockPointer } from './game/input.js';
 import { createRoom } from './game/room.js';
@@ -16,7 +17,25 @@ const settings = loadSettings(localStorage);
 const profile = () => settings.profiles[settings.device];
 const save = () => saveSettings(localStorage, settings);
 
-const view = { yaw: 0, pitch: 0 };
+// Holds both the 3D look angles and the 2D cursor; `flat` says which is in use.
+const view = { flat: false, yaw: 0, pitch: 0, x: 0, y: 0 };
+function resetView(flat = false) {
+  view.flat = flat;
+  view.yaw = view.pitch = 0;
+  view.x = CONFIG.flat.centerX;
+  view.y = CONFIG.flat.centerY;
+}
+let cursorStyle = '';
+
+/** The crosshair stays centered in 3D and follows the cursor in 2D. */
+function drawCursor() {
+  let style = '';
+  if (view.flat) {
+    const unit = pixelsPerUnit(window.innerWidth, window.innerHeight);
+    style = `translate(${(view.x - CONFIG.flat.centerX) * unit}px, ${(CONFIG.flat.centerY - view.y) * unit}px)`;
+  }
+  if (style !== cursorStyle) $('crosshair').style.transform = cursorStyle = style;
+}
 const run = createRun();
 const info = { raw: null, totalX: 0, totalY: 0, degPerCount: 0, yaw: 0, pitch: 0 };
 // 'free' (practice), 'run' (playing a mode), 'measure' (marking a 360) or 'check' (testing the result).
@@ -84,7 +103,7 @@ async function lock(ready) {
 function enterRoom() {
   mode = 'free';
   room.show('practice');
-  view.yaw = view.pitch = 0;
+  resetView();
   info.totalX = info.totalY = 0;
   lock(() => {
     startClock();
@@ -105,9 +124,11 @@ function startRun() {
   lock(() => {
     playing = MODES[settings.mode];
     mode = 'run';
-    view.yaw = view.pitch = 0;
+    resetView(settings.dimension === '2d');
     runRaw = info.raw;
     const seed = crypto.getRandomValues(new Uint32Array(1))[0];
+    // Reaction has no aiming, so the 2D cursor starts on the middle of its target.
+    if (view.flat && playing === MODES.reaction) view.y = CONFIG.reaction.position.y;
     game = playing.create(seed, view, screenShape(), settings.attempts);
     room.show('run');
     placeTargets();
@@ -120,7 +141,7 @@ function startRun() {
   });
 }
 
-const placeTargets = () => room.placeTargets(game.targets, playing.radius, playing === MODES.reaction && !game.go);
+const placeTargets = () => room.placeTargets(game.targets, playing.radius, playing === MODES.reaction && !game.go, view.flat);
 
 /** Brings moving targets and tracking time up to a moment, using the view as it was until then. */
 function advanceTo(time) {
@@ -163,7 +184,9 @@ function stepRun(time) {
 
 function finishRun() {
   const length = playing.byAttempts ? game.attempts : run.duration / 1000;
+  const dimension = view.flat ? '2d' : '3d';
   const result = {
+    dimension,
     ...playing.summarize(game, run.duration / 1000),
     mode: settings.mode,
     device: settings.device,
@@ -178,7 +201,7 @@ function finishRun() {
   dialog(
     `Score ${result.score.toLocaleString()}`,
     [
-      `${playing.name}, ${length} ${playing.byAttempts ? 'attempts' : 's'}, ${result.device}`,
+      `${playing.name} ${dimension.toUpperCase()}, ${length} ${playing.byAttempts ? 'attempts' : 's'}, ${result.device}`,
       ...playing.lines(result),
       ...(result.rawInput ? [] : ['Raw input was off for this run.']),
       '',
@@ -192,6 +215,7 @@ function goHome() {
   stop(run);
   mode = 'free';
   room.show('practice');
+  resetView();
   if (document.pointerLockElement) document.exitPointerLock();
   renderHome();
   show('home');
@@ -214,7 +238,7 @@ function startMeasuring() {
   mode = 'measure';
   measure = { attempts: [], counting: false, total: 0 };
   room.show('practice');
-  view.yaw = view.pitch = 0;
+  resetView();
   lock(measureHint);
 }
 
@@ -252,7 +276,7 @@ function startCheck(value) {
   trialSensitivity = value;
   mode = 'check';
   room.show('check');
-  view.yaw = view.pitch = 0;
+  resetView();
   lock(checkHint);
 }
 
@@ -291,7 +315,9 @@ document.addEventListener('mousemove', (event) => {
     if (playing === MODES.reaction) return;
     advanceTo(event.timeStamp);
   }
-  applyMove(view, dx, dy, sensitivity());
+  if (view.flat) {
+    moveCursor(view, dx, dy, unitsPerCount(sensitivity(), settings.fov, window.innerWidth, window.innerHeight));
+  } else applyMove(view, dx, dy, sensitivity());
 });
 
 document.addEventListener('mousedown', (event) => {
@@ -371,6 +397,9 @@ function renderHome() {
   for (const button of document.querySelectorAll('[data-mode]')) {
     button.setAttribute('aria-pressed', button.dataset.mode === settings.mode);
   }
+  for (const button of document.querySelectorAll('[data-dimension]')) {
+    button.setAttribute('aria-pressed', button.dataset.dimension === settings.dimension);
+  }
   const chosen = MODES[settings.mode];
   $('lengths').hidden = Boolean(chosen.byAttempts);
   $('attempts').hidden = !chosen.byAttempts;
@@ -449,6 +478,13 @@ for (const button of document.querySelectorAll('[data-attempts]')) {
     renderHome();
   };
 }
+for (const button of document.querySelectorAll('[data-dimension]')) {
+  button.onclick = () => {
+    settings.dimension = button.dataset.dimension;
+    save();
+    renderHome();
+  };
+}
 $('play').onclick = startRun;
 $('enter').onclick = enterRoom;
 $('match').onclick = matchIntro;
@@ -483,9 +519,10 @@ function frame(now) {
     $('countdown').hidden = run.state !== 'countdown';
   }
   info.degPerCount = sensitivity();
-  info.yaw = view.yaw;
-  info.pitch = view.pitch;
+  info.yaw = view.flat ? view.x : view.yaw;
+  info.pitch = view.flat ? view.y : view.pitch;
   debug.frame(now, info);
+  drawCursor();
   room.render(view);
 }
 requestAnimationFrame(frame);

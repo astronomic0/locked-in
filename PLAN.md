@@ -4,8 +4,8 @@
 |---|---|---|
 | v0.1 | Setup, 3D room, raw input, crosshair, device profiles, sensitivity setup, FOV, debug overlay | Done |
 | v0.2 | Flicking in 3D, run flow, scoring, results, combo | Done |
-| v0.3 | Tracking, Target switching, Precision, Reaction in 3D | Waiting for play test |
-| v0.4 | 2D versions of all five | Not started |
+| v0.3 | Tracking, Target switching, Precision, Reaction in 3D | Done |
+| v0.4 | 2D versions of all five | Waiting for play test |
 | v0.5 | Saved stats, graphs, export and import | Not started |
 | v0.6 | Ranks and daily streak | Not started |
 | v0.7 | Crosshair, target, theme and sound customization | Not started |

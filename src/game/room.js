@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../core/config.js';
+import { pixelsPerUnit } from '../core/flat.js';
 
 const DEG = Math.PI / 180;
 const HALF = 12;
@@ -46,6 +47,16 @@ export function createRoom(canvas) {
   for (let i = 0; i < most; i++) flick.add(new THREE.Mesh(unit, accent));
   scene.add(targets, marker, flick);
 
+  // 2D: the same target meshes seen straight on, unlit, with the room hidden.
+  const { flat } = CONFIG;
+  const flatCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
+  flatCamera.position.set(flat.centerX, flat.centerY, 0);
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(flat.width, flat.height)), line);
+  frame.position.set(flat.centerX, flat.centerY, -flat.depth);
+  scene.add(frame);
+  const flatAccent = new THREE.MeshBasicMaterial();
+  const flatIdle = new THREE.MeshBasicMaterial();
+
   return {
     applyTheme() {
       const css = getComputedStyle(document.documentElement);
@@ -55,12 +66,20 @@ export function createRoom(canvas) {
       line.color.set(color('--line'));
       accent.color.set(color('--accent'));
       idle.color.set(color('--muted'));
+      flatAccent.color.copy(accent.color);
+      flatIdle.color.copy(idle.color);
     },
     resize() {
       renderer.setPixelRatio(window.devicePixelRatio);
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
+      const unit = pixelsPerUnit(window.innerWidth, window.innerHeight);
+      flatCamera.right = window.innerWidth / 2 / unit;
+      flatCamera.left = -flatCamera.right;
+      flatCamera.top = window.innerHeight / 2 / unit;
+      flatCamera.bottom = -flatCamera.top;
+      flatCamera.updateProjectionMatrix();
     },
     setFov(fov) {
       camera.fov = fov;
@@ -73,17 +92,21 @@ export function createRoom(canvas) {
       flick.visible = what === 'run';
     },
     /** waiting draws the targets in the neutral color (Reaction). */
-    placeTargets(positions, radius, waiting = false) {
+    placeTargets(positions, radius, waiting = false, flatView = false) {
       for (let i = 0; i < flick.children.length; i++) {
         const mesh = flick.children[i];
         mesh.visible = i < positions.length;
         if (!mesh.visible) continue;
         mesh.position.copy(positions[i]);
         mesh.scale.setScalar(radius);
-        mesh.material = waiting ? idle : accent;
+        mesh.material = flatView ? (waiting ? flatIdle : flatAccent) : waiting ? idle : accent;
       }
     },
     render(view) {
+      const is2d = view.flat;
+      shell.visible = edges.visible = grid.visible = !is2d;
+      frame.visible = is2d;
+      if (is2d) return renderer.render(scene, flatCamera);
       camera.rotation.set(view.pitch * DEG, -view.yaw * DEG, 0);
       renderer.render(scene, camera);
     },
