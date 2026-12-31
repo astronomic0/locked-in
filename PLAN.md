@@ -12,4 +12,4 @@
 | v1.0 | Icon, polish, performance, README, universal .dmg, web (PWA), release and deploy workflows | Not started |
 
 Decisions: plain JavaScript (no TypeScript or React), Electron for Mac, no self-updater.
-v0.2.0 was released early at the owner's request. The web deploy still waits for v1.0.
+Each stage gets its own GitHub release. The web deploy still waits for v1.0.

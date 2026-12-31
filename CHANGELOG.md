@@ -1,10 +1,10 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-31)
 
 - 2D versions of all five modes, with an app-drawn cursor and the same sensitivity.
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-31)
 
 - Tracking, Target switching, Precision and Reaction in 3D, with a mode picker.
 
@@ -14,7 +14,7 @@
 - Score is hits x 100 x accuracy. F also shoots.
 - Raw mouse input, separate Mouse and Trackpad profiles, Roblox Rivals 360 matching and vertical FOV.
 
-## 0.1.0
+## 0.1.0 (2026-12-31)
 
 - 3D room with raw mouse input and a fallback notice.
 - Separate Mouse and Trackpad profiles.
