@@ -8,7 +8,12 @@ export function readSettings(data) {
   const number = (value, fallback) => (Number.isFinite(value) && value > 0 ? value : fallback);
   const profile = (device) => {
     const saved = data?.profiles?.[device];
+    const match = saved?.match;
+    const whole = ['degPerCount', 'roblox', 'percent'].every((key) => number(match?.[key], null));
     return {
+      roblox: number(saved?.roblox, null),
+      percent: number(saved?.percent, null),
+      match: whole ? { degPerCount: match.degPerCount, roblox: match.roblox, percent: match.percent } : null,
       degPerCount: clampSensitivity(number(saved?.degPerCount, CONFIG.sensitivity[device])),
       dpi: number(saved?.dpi, null),
     };

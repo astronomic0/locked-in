@@ -1,6 +1,6 @@
 import './style.css';
 import { CONFIG } from './core/config.js';
-import { applyMove, clampSensitivity, cm360, degPerCountFromCm360, evaluateCalibration, sensitivityToSlider, sliderToSensitivity } from './core/aim.js';
+import { applyMove, clampSensitivity, cm360, degPerCountFromCm360, evaluateCalibration, scaleFromMatch, sensitivityToSlider, sliderToSensitivity } from './core/aim.js';
 import { loadSettings, saveSettings } from './core/settings.js';
 import { createRun, pause, secondsLeft, startCountdown, stop, tick } from './core/run.js';
 import { lockPointer } from './game/input.js';
@@ -96,10 +96,12 @@ function goHome() {
 // ---- Match Roblox Rivals ----
 
 function matchIntro() {
+  if (!profile().roblox || !profile().percent) return notice('Enter your Roblox and Rivals sensitivity first.');
+  notice('');
   const swipes = settings.device === 'trackpad' ? ' Several swipes are fine. A trackpad match is only approximate.' : '';
   dialog(
     'Match Roblox Rivals',
-    `1. In Rivals, turn exactly 360° and mark where your hand started and stopped.\n2. Here, repeat that same distance ${CONFIG.calibration.attempts} times. Press Space at the start mark, move to the stop mark, press Space again.\n\nMove at your normal aiming speed, because Rivals may have mouse acceleration on.${swipes}`,
+    `1. In Rivals, with Roblox at ${profile().roblox} and Rivals at ${profile().percent}%, turn exactly 360° and mark where your hand started and stopped.\n2. Here, repeat that same distance ${CONFIG.calibration.attempts} times. Press Space at the start mark, move to the stop mark, press Space again.\n\nMove at your normal aiming speed, because Rivals may have mouse acceleration on.${swipes}`,
     [['Start', startMeasuring], ['Cancel', goHome]],
   );
 }
@@ -158,10 +160,18 @@ function checkDone() {
   mode = 'free';
   if (document.pointerLockElement) document.exitPointerLock();
   dialog('Save this sensitivity?', `${trialSensitivity.toFixed(5)} degrees per count, ${settings.device} profile.`, [
-    ['Save', () => { profile().degPerCount = trialSensitivity; save(); goHome(); }],
+    ['Save', saveMatch],
     ['Keep testing', () => startCheck(trialSensitivity)],
     ['Discard', goHome],
   ]);
+}
+
+function saveMatch() {
+  const current = profile();
+  current.degPerCount = trialSensitivity;
+  current.match = { degPerCount: trialSensitivity, roblox: current.roblox, percent: current.percent };
+  save();
+  goHome();
 }
 
 // ---- Input ----
@@ -213,7 +223,15 @@ window.addEventListener('blur', () => {
 // ---- Home screen ----
 
 function renderHome() {
-  const { degPerCount, dpi } = profile();
+  const { degPerCount, dpi, roblox, percent, match } = profile();
+  $('roblox').value = roblox ?? '';
+  $('percent').value = percent ?? '';
+  let status = 'Run Match Roblox Rivals once. After that, changing these updates your sensitivity.';
+  if (match && roblox && percent) {
+    const matched = Math.abs(degPerCount / scaleFromMatch(match, roblox, percent) - 1) < 1e-9;
+    status = matched ? 'Matched to Rivals.' : 'Changed by hand. Re-enter a value above to match Rivals again.';
+  }
+  $('rivals-status').textContent = status;
   for (const button of document.querySelectorAll('[data-device]')) {
     button.setAttribute('aria-pressed', button.dataset.device === settings.device);
   }
@@ -230,6 +248,19 @@ function renderHome() {
 for (const button of document.querySelectorAll('[data-device]')) {
   button.onclick = () => {
     settings.device = button.dataset.device;
+    save();
+    renderHome();
+  };
+}
+for (const key of ['roblox', 'percent']) {
+  $(key).onchange = () => {
+    const current = profile();
+    const value = Number($(key).value);
+    current[key] = value > 0 ? value : null;
+    if (current.match && current.roblox && current.percent) {
+      current.degPerCount = scaleFromMatch(current.match, current.roblox, current.percent);
+    }
+    notice('');
     save();
     renderHome();
   };

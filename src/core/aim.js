@@ -24,6 +24,14 @@ export function sensitivityToSlider(dpc) {
   return Math.log(dpc / min) / Math.log(max / min);
 }
 
+/**
+ * Rescales a measured 360 match to new Rivals values. Assumes turn speed is proportional
+ * to both the Roblox sensitivity and the Rivals percentage. No game formula is used.
+ */
+export function scaleFromMatch(match, roblox, percent) {
+  return clampSensitivity(match.degPerCount * (roblox / match.roblox) * (percent / match.percent));
+}
+
 /** Each attempt is the net horizontal counts of one marked 360. Direction does not matter. */
 export function evaluateCalibration(attempts) {
   const counts = attempts.map(Math.abs);

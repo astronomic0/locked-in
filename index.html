@@ -20,6 +20,11 @@
         <button data-device="mouse">Mouse</button>
         <button data-device="trackpad">Trackpad</button>
       </div>
+      <div class="row">
+        <label>Roblox sensitivity <input id="roblox" type="number" min="0.01" step="0.01" placeholder="e.g. 0.36" /></label>
+        <label>Rivals sensitivity % <input id="percent" type="number" min="1" step="1" placeholder="e.g. 65" /></label>
+      </div>
+      <small id="rivals-status"></small>
       <label>Sensitivity <output id="sens-value"></output>
         <input id="sens" type="range" min="0" max="1" step="0.001" />
       </label>

@@ -5,4 +5,5 @@
 - 3D room with raw mouse input and a fallback notice.
 - Separate Mouse and Trackpad profiles.
 - Sensitivity slider, cm/360 entry, Roblox Rivals 360 match and check, vertical FOV.
+- Roblox and Rivals sensitivity fields that rescale a saved 360 match.
 - Pause, 3-second resume countdown, debug overlay (backtick key).
