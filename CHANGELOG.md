@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (2026-12-31)
+
+- Beta ranks for each mode and overall, separate for Mouse and Trackpad and for 3D and 2D.
+- Daily streak.
+
 ## 0.5.0 (2026-12-31)
 
 - Finished runs are saved on your device.

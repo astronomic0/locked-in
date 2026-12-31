@@ -6,8 +6,8 @@
 | v0.2 | Flicking in 3D, run flow, scoring, results, combo | Done |
 | v0.3 | Tracking, Target switching, Precision, Reaction in 3D | Done |
 | v0.4 | 2D versions of all five | Done |
-| v0.5 | Saved stats, graphs, export and import | Waiting for play test |
-| v0.6 | Ranks and daily streak | Not started |
+| v0.5 | Saved stats, graphs, export and import | Done |
+| v0.6 | Ranks and daily streak | Waiting for play test |
 | v0.7 | Crosshair, target, theme and sound customization | Not started |
 | v1.0 | Icon, polish, performance, README, universal .dmg, web (PWA), release and deploy workflows | Not started |
 

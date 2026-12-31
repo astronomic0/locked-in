@@ -10,6 +10,8 @@ import { createRoom } from './game/room.js';
 import { createDebug } from './ui/debug.js';
 import { drawChart } from './ui/chart.js';
 import { compare, exportData, filterRuns, lengthsFor, makeRecord, movingAverage, parseImport } from './core/records.js';
+import { isRankable, modeRank, overallRank, rankName, rankedLength } from './core/ranks.js';
+import { streaks } from './core/streak.js';
 import { addRun, loadRuns, replaceRuns } from './storage/runs.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +49,7 @@ let measure = null;
 let trialSensitivity = 0;
 let shownSecond = 0;
 let game = null;
+let runs = [];
 // The mode being played. Kept apart from the home screen choice.
 let playing = MODES.flick;
 let runRaw = true;
@@ -206,6 +209,10 @@ function finishRun() {
   const change = compare(runs, record);
   runs.push(record);
   addRun(record).catch(() => notice('This run could not be saved on this device.'));
+  const standing = modeRank(runs, record, Date.now());
+  const rankLines = isRankable(record)
+    ? [rankText(standing)]
+    : [record.length === rankedLength(record.mode) ? 'Not counted for rank: raw input was off.' : 'Not counted for rank at this length.'];
   const signed = (value) => `${value > 0 ? '+' : ''}${value.toLocaleString()}`;
   dialog(
     `Score ${result.score.toLocaleString()}`,
@@ -214,6 +221,7 @@ function finishRun() {
       ...(change
         ? [`${signed(change.best)} against your best, ${signed(change.recent)} against ${change.count === 1 ? 'your last run' : `your last ${change.count} average`}`]
         : ['First saved run with these settings.']),
+      ...rankLines,
       ...playing.lines(result),
       ...(result.rawInput ? [] : ['Raw input was off for this run.']),
       '',
@@ -415,6 +423,7 @@ function renderHome() {
   const chosen = MODES[settings.mode];
   $('lengths').hidden = Boolean(chosen.byAttempts);
   $('attempts').hidden = !chosen.byAttempts;
+  renderStanding();
   $('mode-help').textContent = `${chosen.help} R restarts, Esc pauses.`;
   $('fov').value = settings.fov;
   $('fov-value').textContent = `${settings.fov}°`;
@@ -507,20 +516,50 @@ $('resume').onclick = () => lock(() => {
 $('quit').onclick = goHome;
 $('dialog-text').style.whiteSpace = 'pre-line';
 
+// ---- Ranks and streak ----
+
+const rankText = ({ place, needed }) =>
+  place === null ? `Unranked: ${needed} more ${needed === 1 ? 'run' : 'runs'} to rank` : `Rank (beta): ${rankName(place)}`;
+
+const overallText = ({ place, ranked, total }) =>
+  place === null ? `Overall: ${ranked} of ${total} modes ranked` : `Overall (beta): ${rankName(place)}`;
+
+function renderStanding() {
+  const chosen = { device: settings.device, dimension: settings.dimension, mode: settings.mode };
+  const now = Date.now();
+  const { current, best } = streaks(runs, new Date(now));
+  $('rank-note').textContent = MODES[settings.mode].byAttempts
+    ? `Only ${CONFIG.ranks.attempts}-try runs count for ranks.`
+    : `Only ${CONFIG.ranks.length} s runs count for ranks.`;
+  $('standing').textContent = [
+    rankText(modeRank(runs, chosen, now)),
+    overallText(overallRank(runs, chosen, now)),
+    `Daily streak: ${current} ${current === 1 ? 'day' : 'days'} (best ${best})`,
+  ].join('\n');
+}
+
 // ---- Progress and data ----
 
-let runs = [];
 loadRuns().then(
   (saved) => {
     // A run finished while loading is already in the list.
     const known = new Set(runs.map((r) => r.id));
     runs = [...saved.filter((r) => !known.has(r.id)), ...runs];
+    renderStanding();
   },
   () => notice('Saved runs could not be read on this device.'),
 );
 
 function renderProgress() {
   const mode = $('p-mode').value;
+  const shown = { device: $('p-device').value, dimension: $('p-dimension').value };
+  $('p-ranks').textContent = [
+    ...Object.entries(MODES).map(([id, { name }]) => {
+      const { place, needed } = modeRank(runs, { ...shown, mode: id }, Date.now());
+      return `${name}: ${place === null ? `unranked (${needed} to go)` : rankName(place)}`;
+    }),
+    overallText(overallRank(runs, shown, Date.now())),
+  ].join('\n');
   const lengths = lengthsFor(mode);
   const previous = Number($('p-length').value);
   const length = lengths.includes(previous) ? previous : lengths[1];

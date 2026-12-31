@@ -2,6 +2,7 @@
 import { CONFIG } from './config.js';
 import { MODES } from './modes.js';
 import { DEVICES, readSettings } from './settings.js';
+import { dayKey } from './streak.js';
 
 export const FORMAT = 1;
 export const DIMENSIONS = ['3d', '2d'];
@@ -11,7 +12,8 @@ export const lengthsFor = (mode) => (MODES[mode].byAttempts ? CONFIG.reaction.at
 export function makeRecord(result, id, date) {
   const { score, bestCombo, device, dimension, mode, length, sensitivity, fov, rawInput, configVersion, observation, ...measures } =
     result;
-  return { id, date, device, dimension, mode, length, score, measures, bestCombo, sensitivity, fov, rawInput, configVersion };
+  const day = dayKey(new Date(date));
+  return { id, date, day, device, dimension, mode, length, score, measures, bestCombo, sensitivity, fov, rawInput, configVersion };
 }
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -20,7 +22,7 @@ const atLeast = (value, min) => Number.isFinite(value) && value >= min;
 /** A clean copy of a run, or null if anything about it is wrong. */
 export function readRun(run) {
   if (!isObject(run) || !isObject(run.measures)) return null;
-  const { id, date, device, dimension, mode, length, score, measures, bestCombo, sensitivity, fov, rawInput, configVersion } = run;
+  const { id, date, day, device, dimension, mode, length, score, measures, bestCombo, sensitivity, fov, rawInput, configVersion } = run;
   const valid =
     typeof id === 'string' && id.length > 0 && id.length <= 64 &&
     typeof date === 'string' && !Number.isNaN(Date.parse(date)) &&
@@ -31,9 +33,10 @@ export function readRun(run) {
     atLeast(score, 0) && atLeast(bestCombo, 0) && atLeast(sensitivity, 0) && atLeast(fov, 1) &&
     typeof rawInput === 'boolean' &&
     Number.isInteger(configVersion) &&
+    (day === undefined || /^\d{4}-\d{2}-\d{2}$/.test(day)) &&
     Object.values(measures).every((value) => value === null || Number.isFinite(value));
   if (!valid) return null;
-  return { id, date, device, dimension, mode, length, score, measures: { ...measures }, bestCombo, sensitivity, fov, rawInput, configVersion };
+  return { id, date, ...(day && { day }), device, dimension, mode, length, score, measures: { ...measures }, bestCombo, sensitivity, fov, rawInput, configVersion };
 }
 
 /** Only runs with the same device, 2D or 3D, mode and length, oldest first. */

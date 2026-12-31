@@ -6,6 +6,22 @@ export const CONFIG = {
   sensitivity: { min: 0.005, max: 0.6, mouse: 0.05, trackpad: 0.12 },
   countdownSeconds: 3,
   progress: { averageWindow: 5, recentRuns: 10 },
+  // Ranks are beta: these thresholds are guesses, to be tuned from real runs.
+  ranks: {
+    length: 60,
+    attempts: 10,
+    days: 30,
+    best: 3,
+    // Score where each of Bronze, Silver, Gold, Platinum, Diamond, Master and Locked In starts.
+    // Lower scores than the first are still Bronze III.
+    thresholds: {
+      flick: [2000, 3500, 5000, 6500, 8000, 9500, 11500],
+      tracking: [1000, 2000, 2800, 3500, 4200, 4800, 5400],
+      switching: [3000, 5000, 7000, 9000, 11000, 13000, 16000],
+      precision: [1000, 2000, 3000, 4000, 5200, 6500, 8000],
+      reaction: [600, 680, 720, 750, 775, 800, 830],
+    },
+  },
   // The 2D play area, on a flat plane in the same units as the room. It is always 16:10.
   flat: { width: 14, height: 8.75, centerX: 0, centerY: 2.65, depth: 10 },
   // Camera position in the room.
