@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws:; img-src 'self' data:" />
+    <title>Locked In</title>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="crosshair" hidden></div>
+    <div id="hint" hidden></div>
+    <div id="countdown" hidden></div>
+    <pre id="debug" hidden></pre>
+
+    <main id="home" class="panel">
+      <h1>Locked In</h1>
+      <div class="segmented" role="group" aria-label="Device">
+        <button data-device="mouse">Mouse</button>
+        <button data-device="trackpad">Trackpad</button>
+      </div>
+      <label>Sensitivity <output id="sens-value"></output>
+        <input id="sens" type="range" min="0" max="1" step="0.001" />
+      </label>
+      <div id="dpi-row" class="row">
+        <label>Mouse DPI <input id="dpi" type="number" min="100" max="32000" placeholder="optional" /></label>
+        <label>cm / 360 <input id="cm" type="number" min="1" step="0.1" placeholder="needs DPI" /></label>
+      </div>
+      <label>Vertical FOV <output id="fov-value"></output>
+        <input id="fov" type="range" step="1" />
+        <small>Set this to match your Rivals setting.</small>
+      </label>
+      <p class="notice" hidden></p>
+      <button id="enter" class="primary">Enter room</button>
+      <button id="match">Match Roblox Rivals</button>
+    </main>
+
+    <section id="paused" class="panel" hidden>
+      <h2>Paused</h2>
+      <p class="notice" hidden></p>
+      <button id="resume" class="primary">Resume</button>
+      <button id="quit">Home</button>
+    </section>
+
+    <section id="dialog" class="panel" hidden>
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-text"></p>
+      <p class="notice" hidden></p>
+      <div id="dialog-actions"></div>
+    </section>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

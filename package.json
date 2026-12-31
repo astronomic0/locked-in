@@ -1,0 +1,26 @@
+{
+  "name": "locked-in",
+  "productName": "Locked In",
+  "version": "0.1.0",
+  "description": "A clean, minimal aim trainer.",
+  "author": "astronomic0",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "main": "apps/desktop/main.cjs",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "build:web": "vite build",
+    "build:desktop": "vite build --mode desktop",
+    "desktop": "npm run build:desktop && electron ."
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

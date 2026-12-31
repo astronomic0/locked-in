@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+- 3D room with raw mouse input and a fallback notice.
+- Separate Mouse and Trackpad profiles.
+- Sensitivity slider, cm/360 entry, Roblox Rivals 360 match and check, vertical FOV.
+- Pause, 3-second resume countdown, debug overlay (backtick key).
