@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-31)
 
 - 3D room with raw mouse input and a fallback notice.
 - Separate Mouse and Trackpad profiles.
