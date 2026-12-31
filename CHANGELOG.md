@@ -1,11 +1,12 @@
 # Changelog
 
-## 0.2.0 (unreleased)
+## 0.2.0 (2026-12-31)
 
 - Flicking in 3D: 3 targets, 30/60/120 s runs, countdown, restart with R, results screen.
 - Score is hits x 100 x accuracy. F also shoots.
+- Raw mouse input, separate Mouse and Trackpad profiles, Roblox Rivals 360 matching and vertical FOV.
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 - 3D room with raw mouse input and a fallback notice.
 - Separate Mouse and Trackpad profiles.
