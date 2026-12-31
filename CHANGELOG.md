@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (2026-12-31)
+## 0.8.0 (2026-12-31)
 
 - App icon.
 - Web version: https://astronomic0.github.io/locked-in/ (installable, works offline).
