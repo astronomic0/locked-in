@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 (2026-12-31)
+
+- App icon.
+- Web version: https://astronomic0.github.io/locked-in/ (installable, works offline).
+- Home screen in two columns, one window at a time, and no white flash on launch.
+
 ## 0.7.0 (2026-12-31)
 
 - Settings screen: crosshair with live preview, target color and shape, theme, accent color, hit and miss sounds.

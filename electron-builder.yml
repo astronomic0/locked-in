@@ -2,11 +2,13 @@ appId: io.github.astronomic0.lockedin
 productName: Locked In
 directories:
   output: release
+  buildResources: public
 files:
   - apps/desktop/**
   - dist/desktop/**
   - package.json
 mac:
+  icon: public/icon-1024.png
   category: public.app-category.games
   identity: "-" # ad-hoc signature: required to run on Apple Silicon
   hardenedRuntime: false

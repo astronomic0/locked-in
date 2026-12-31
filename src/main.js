@@ -35,9 +35,15 @@ function resetView(flat = false) {
   view.y = CONFIG.flat.centerY;
 }
 let cursorStyle = '';
+// The last 2D position drawn, so a still cursor builds no new strings each frame.
+const drawn = { x: NaN, y: NaN };
 
 /** The crosshair stays centered in 3D and follows the cursor in 2D. */
 function drawCursor() {
+  if (!view.flat && !cursorStyle) return;
+  if (view.flat && view.x === drawn.x && view.y === drawn.y) return;
+  drawn.x = view.x;
+  drawn.y = view.y;
   let style = '';
   if (view.flat) {
     const unit = pixelsPerUnit(window.innerWidth, window.innerHeight);
@@ -723,7 +729,10 @@ $('options-back').onclick = goHome;
 
 // ---- Loop ----
 
-window.addEventListener('resize', () => room.resize());
+window.addEventListener('resize', () => {
+  drawn.x = NaN;
+  room.resize();
+});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyLook);
 applyLook();
 room.show('practice');
